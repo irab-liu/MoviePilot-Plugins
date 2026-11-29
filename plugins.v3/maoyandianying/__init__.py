@@ -230,15 +230,26 @@ class TmdbHelper:
         宿主 ``search_tvs`` 已保证候选 ``name`` 均包含输入标题（子串过滤），
         但排序由 TMDB 相关性决定，可能把「美少女人鱼」排在「人鱼」前面。
         这里只对 ``name`` 做归一化后的精确比较，不改动模糊兜底行为。
+
+        同名候选多于一条时（如新旧两版《风生水起》），TMDB 返回顺序不可靠，
+        按 ``first_air_date`` 选最新首播的一条；日期缺失的排最后，都缺失则
+        维持原顺序取第一条。
         """
         if not results:
             return None
         normalized = cls._normalize_title(name)
-        if normalized:
-            for item in results:
-                if cls._normalize_title(item.get("name") or "") == normalized:
-                    return item
-        return results[0]
+        if not normalized:
+            return results[0]
+        exact = [item for item in results
+                 if cls._normalize_title(item.get("name") or "") == normalized]
+        if not exact:
+            return results[0]
+        if len(exact) == 1:
+            return exact[0]
+        dated = [item for item in exact if str(item.get("first_air_date") or "").strip()]
+        if not dated:
+            return exact[0]
+        return max(dated, key=lambda item: str(item.get("first_air_date") or ""))
 
     def search_tv(name: str) -> Optional[Dict[str, Any]]:
         """按剧名搜索 TMDB，优先返回片名精确匹配的结果；失败或无结果时返回 ``None``。
@@ -967,7 +978,7 @@ class MaoyanDianYing(_PluginBase):
     plugin_name = "猫眼发现"
     plugin_desc = "猫眼网播【电视剧+网剧】热度 TOP30 剧集订阅情况，一键订阅。"
     plugin_icon = "Moviepilot_A.png"
-    plugin_version = "3.0.7"
+    plugin_version = "3.0.8"
     plugin_author = "irab"
     author_url = "https://github.com/irab-liu"
     plugin_config_prefix = "maoyandingyue_"
@@ -1099,9 +1110,9 @@ class MaoyanDianYing(_PluginBase):
 
     @staticmethod
     def __tmdb_cache_key(title: str) -> str:
-        """生成 TMDB 二级缓存 key"""
+        """生成 TMDB 二级缓存 key（v2：修复同名新旧剧误识别后强制失效旧缓存）"""
         md5 = hashlib.md5(title.encode("utf-8")).hexdigest()[:12]
-        return f"maoyandingyue_tmdb_{md5}"
+        return f"maoyandingyue_tmdb_v2_{md5}"
 
     @staticmethod
     def __tmdb_result_to_serializable(tmdb_info: dict) -> dict:
@@ -2773,8 +2784,16 @@ class MaoyanDianYing(_PluginBase):
             new_count = 0
             for item in heat_list:
                 name = item.get("name", "")
-                # 如果已有 TMDB 数据，直接复用
-                if name in existing and existing[name].get("tmdbid"):
+                # 复用主数据缓存前先与 v2 识别缓存核对：升级后旧错误 tmdbid
+                # （如风生水起→312034）会被重新识别纠正，而不是被永远复用。
+                tmdb_cached = self.__get_cached_tmdb(name)
+                reuse_ok = (
+                    name in existing
+                    and bool(existing[name].get("tmdbid"))
+                    and tmdb_cached is not None
+                    and tmdb_cached.get("id") == existing[name].get("tmdbid")
+                )
+                if reuse_ok:
                     # 已识别条目完整复用 TMDB 字段，避免新榜单的默认 tmdbid=0 覆盖有效缓存。
                     item["tmdbid"] = existing[name]["tmdbid"]
                     item["poster"] = existing[name].get("poster", "")
