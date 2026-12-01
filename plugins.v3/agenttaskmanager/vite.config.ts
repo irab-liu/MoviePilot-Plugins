@@ -11,7 +11,6 @@ export default defineConfig({
       exposes: {
         './Page': './src/components/Page.vue',
         './Config': './src/components/Config.vue',
-        './AppPage': './src/components/AppPage.vue',
       },
       shared: {
         vue: {

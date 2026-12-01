@@ -1,40 +1,44 @@
 
-.atm-filter[data-v-e6b15382] {
+.atm-filter[data-v-febdcbc6] {
   max-width: 220px;
 }
-.atm-trigger-select[data-v-e6b15382] {
+.atm-trigger-select[data-v-febdcbc6] {
   max-width: 220px;
 }
-.atm-table-wrap[data-v-e6b15382] {
+.atm-trigger-input[data-v-febdcbc6] {
+  min-width: 220px;
+  flex: 1;
+}
+.atm-table-wrap[data-v-febdcbc6] {
   overflow-x: auto;
 }
-.atm-table[data-v-e6b15382] {
+.atm-table[data-v-febdcbc6] {
   width: 100%;
   border-collapse: collapse;
   min-width: 960px;
 }
-.atm-table th[data-v-e6b15382],
-.atm-table td[data-v-e6b15382] {
+.atm-table th[data-v-febdcbc6],
+.atm-table td[data-v-febdcbc6] {
   padding: 8px 10px;
   border-bottom: 1px solid rgba(var(--v-border-color), 0.12);
   vertical-align: middle;
   text-align: left;
 }
-.atm-table th[data-v-e6b15382] {
+.atm-table th[data-v-febdcbc6] {
   font-size: 12px;
   color: rgba(var(--v-theme-on-surface), 0.6);
   white-space: nowrap;
 }
-.atm-mono[data-v-e6b15382] {
+.atm-mono[data-v-febdcbc6] {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   white-space: nowrap;
 }
-.atm-result-toggle[data-v-e6b15382] {
+.atm-result-toggle[data-v-febdcbc6] {
   cursor: pointer;
   color: rgb(var(--v-theme-primary));
   user-select: none;
 }
-.atm-result[data-v-e6b15382] {
+.atm-result[data-v-febdcbc6] {
   max-width: 360px;
   max-height: 200px;
   overflow: auto;

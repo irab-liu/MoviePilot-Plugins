@@ -1,13 +1,13 @@
 import { importShared } from './__federation_fn_import-JrT3xvdd.js';
-import { _ as _export_sfc, p as pluginRequest, e as errorMessage } from './_plugin-vue_export-helper-ClNIXR6t.js';
 
-const {resolveComponent:_resolveComponent,createVNode:_createVNode,createTextVNode:_createTextVNode,withCtx:_withCtx,createElementVNode:_createElementVNode,toDisplayString:_toDisplayString,openBlock:_openBlock,createBlock:_createBlock,createCommentVNode:_createCommentVNode,Transition:_Transition,createElementBlock:_createElementBlock} = await importShared('vue');
+const {resolveComponent:_resolveComponent,createVNode:_createVNode,createTextVNode:_createTextVNode,withCtx:_withCtx,createElementVNode:_createElementVNode,openBlock:_openBlock,createElementBlock:_createElementBlock} = await importShared('vue');
 
 
 const _hoisted_1 = { class: "atm-config" };
 const _hoisted_2 = { class: "d-flex align-center mb-4" };
 
-const {onBeforeUnmount,reactive,ref} = await importShared('vue');
+const {reactive,ref,watch} = await importShared('vue');
+
 
 
 const _sfc_main = {
@@ -17,60 +17,47 @@ const _sfc_main = {
   pluginId: { type: String, default: '' },
   initialConfig: { type: Object, default: () => ({}) },
 },
-  emits: ['close'],
+  emits: ['save', 'close', 'switch'],
   setup(__props, { emit: __emit }) {
 
 /**
  * Agent 定时任务管理插件配置页。
  *
- * 在宿主插件设置中渲染，使用宿主全局注册的 Vuetify 组件；
- * 仅提供插件启用开关，任务管理功能在侧栏全页中完成。
+ * 按官方 App 插件接入指南：Vue 配置页通过 `emit('save', completeConfig)`
+ * 交给宿主保存，`emit('close')` 关闭，`emit('switch')` 可切换到数据页。
+ * 插件不在配置页自行 POST /config，避免与宿主保存流程重复。
  */
 const props = __props;
 const emit = __emit;
 
-const saving = ref(false);
-const message = reactive({ show: false, type: 'info', text: '' });
 const form = reactive({
   enabled: true,
-  ...(props.initialConfig || {}),
 });
-let messageTimer = null;
 
-/** 显示一条自动消失的提示。 */
-function showMessage(text, type = 'info') {
-  if (messageTimer) clearTimeout(messageTimer);
-  message.text = text;
-  message.type = type;
-  message.show = true;
-  messageTimer = setTimeout(() => {
-    message.show = false;
-    messageTimer = null;
-  }, 4000);
-}
+/** 同步宿主传入的初始配置。 */
+watch(
+  () => props.initialConfig,
+  (config) => {
+    if (!config) return
+    form.enabled = config.enabled !== false;
+  },
+  { immediate: true, deep: true },
+);
 
-/** 保存插件配置。 */
-async function saveConfig() {
+const saving = ref(false);
+
+/** 提交配置给宿主保存。 */
+function saveConfig() {
   saving.value = true;
   try {
-    const result = await pluginRequest(props.api, props.pluginId, '/config', {
-      method: 'POST',
-      body: { enabled: !!form.enabled },
-    });
-    if (!result?.success) {
-      throw new Error(result?.message || '保存失败')
-    }
-    showMessage('配置已保存', 'success');
-  } catch (error) {
-    showMessage(errorMessage(error, '保存失败'), 'error');
+    emit('save', { enabled: !!form.enabled });
   } finally {
-    saving.value = false;
+    // 宿主保存是异步流程，短暂置灰避免重复点击。
+    setTimeout(() => {
+      saving.value = false;
+    }, 600);
   }
 }
-
-onBeforeUnmount(() => {
-  if (messageTimer) clearTimeout(messageTimer);
-});
 
 return (_ctx, _cache) => {
   const _component_v_spacer = _resolveComponent("v-spacer");
@@ -124,25 +111,7 @@ return (_ctx, _cache) => {
                 label: "启用插件",
                 class: "mr-4"
               }, null, 8, ["modelValue"])
-            ]),
-            _createVNode(_Transition, { name: "fade" }, {
-              default: _withCtx(() => [
-                (message.show)
-                  ? (_openBlock(), _createBlock(_component_v_alert, {
-                      key: 0,
-                      type: message.type,
-                      variant: "tonal",
-                      density: "compact"
-                    }, {
-                      default: _withCtx(() => [
-                        _createTextVNode(_toDisplayString(message.text), 1)
-                      ]),
-                      _: 1
-                    }, 8, ["type"]))
-                  : _createCommentVNode("", true)
-              ]),
-              _: 1
-            })
+            ])
           ]),
           _: 1
         }),
@@ -170,6 +139,5 @@ return (_ctx, _cache) => {
 }
 
 };
-const Config = /*#__PURE__*/_export_sfc(_sfc_main, [['__scopeId',"data-v-1f6f1198"]]);
 
-export { Config as default };
+export { _sfc_main as default };

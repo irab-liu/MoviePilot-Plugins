@@ -2,61 +2,47 @@
 /**
  * Agent 定时任务管理插件配置页。
  *
- * 在宿主插件设置中渲染，使用宿主全局注册的 Vuetify 组件；
- * 仅提供插件启用开关，任务管理功能在侧栏全页中完成。
+ * 按官方 App 插件接入指南：Vue 配置页通过 `emit('save', completeConfig)`
+ * 交给宿主保存，`emit('close')` 关闭，`emit('switch')` 可切换到数据页。
+ * 插件不在配置页自行 POST /config，避免与宿主保存流程重复。
  */
-import { onBeforeUnmount, reactive, ref } from 'vue'
-import { errorMessage, pluginRequest } from '../utils/api'
+import { reactive, ref, watch } from 'vue'
 
 const props = defineProps({
   api: { type: Object, default: () => ({}) },
   pluginId: { type: String, default: '' },
   initialConfig: { type: Object, default: () => ({}) },
 })
-const emit = defineEmits(['close'])
+const emit = defineEmits(['save', 'close', 'switch'])
 
-const saving = ref(false)
-const message = reactive({ show: false, type: 'info', text: '' })
 const form = reactive({
   enabled: true,
-  ...(props.initialConfig || {}),
 })
-let messageTimer = null
 
-/** 显示一条自动消失的提示。 */
-function showMessage(text, type = 'info') {
-  if (messageTimer) clearTimeout(messageTimer)
-  message.text = text
-  message.type = type
-  message.show = true
-  messageTimer = setTimeout(() => {
-    message.show = false
-    messageTimer = null
-  }, 4000)
-}
+/** 同步宿主传入的初始配置。 */
+watch(
+  () => props.initialConfig,
+  (config) => {
+    if (!config) return
+    form.enabled = config.enabled !== false
+  },
+  { immediate: true, deep: true },
+)
 
-/** 保存插件配置。 */
-async function saveConfig() {
+const saving = ref(false)
+
+/** 提交配置给宿主保存。 */
+function saveConfig() {
   saving.value = true
   try {
-    const result = await pluginRequest(props.api, props.pluginId, '/config', {
-      method: 'POST',
-      body: { enabled: !!form.enabled },
-    })
-    if (!result?.success) {
-      throw new Error(result?.message || '保存失败')
-    }
-    showMessage('配置已保存', 'success')
-  } catch (error) {
-    showMessage(errorMessage(error, '保存失败'), 'error')
+    emit('save', { enabled: !!form.enabled })
   } finally {
-    saving.value = false
+    // 宿主保存是异步流程，短暂置灰避免重复点击。
+    setTimeout(() => {
+      saving.value = false
+    }, 600)
   }
 }
-
-onBeforeUnmount(() => {
-  if (messageTimer) clearTimeout(messageTimer)
-})
 </script>
 
 <template>
@@ -82,17 +68,6 @@ onBeforeUnmount(() => {
             class="mr-4"
           />
         </div>
-
-        <Transition name="fade">
-          <v-alert
-            v-if="message.show"
-            :type="message.type"
-            variant="tonal"
-            density="compact"
-          >
-            {{ message.text }}
-          </v-alert>
-        </Transition>
       </v-card-text>
       <v-card-actions class="px-4 pb-4">
         <v-spacer />
@@ -101,14 +76,3 @@ onBeforeUnmount(() => {
     </v-card>
   </div>
 </template>
-
-<style scoped>
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.2s ease;
-}
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
-</style>
