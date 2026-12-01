@@ -978,7 +978,7 @@ class MaoyanDianYing(_PluginBase):
     plugin_name = "猫眼发现"
     plugin_desc = "猫眼网播【电视剧+网剧】热度 TOP30 剧集订阅情况，一键订阅。"
     plugin_icon = "Moviepilot_A.png"
-    plugin_version = "3.0.8"
+    plugin_version = "3.0.9"
     plugin_author = "irab"
     author_url = "https://github.com/irab-liu"
     plugin_config_prefix = "maoyandingyue_"
@@ -2940,6 +2940,12 @@ class MaoyanDianYing(_PluginBase):
                         item["season"] = season
                 item["status"] = self._check_media_status(
                     item.get("tmdbid", 0), item.get("name", ""), item.get("season") or 0
+                )
+                # 海报还原为完整 http(s) 地址：官方 App 原生端只认绝对 URL，
+                # 相对代理路径会直接跳过加载导致空白；Web 端拿到绝对地址后
+                # 仍会由前端再次包一层代理，行为不变。
+                item["poster"] = TmdbHelper.extract_poster_url(
+                    str(item.get("poster", "") or "")
                 )
             logger.info("【获取缓存API】返回缓存数据，共 %d 条", len(cached.get("rows", [])))
             return {"success": True, "enabled": True, "data": cached, "from_cache": True,
