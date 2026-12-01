@@ -43,7 +43,7 @@ class AgentTaskManager(_PluginBase):
     # 插件图标
     plugin_icon = "agenttaskmanager.png"
     # 插件版本
-    plugin_version = "1.0.1"
+    plugin_version = "1.0.5"
     # 插件作者
     plugin_author = "irab"
     # 作者主页
@@ -225,6 +225,7 @@ class AgentTaskManager(_PluginBase):
         """
         返回当前插件配置。
         """
+        logger.info("AgentTaskManager 读取插件配置：enabled=%s", self._enabled)
         return {"enabled": self._enabled}
 
     def save_plugin_config(
@@ -240,8 +241,14 @@ class AgentTaskManager(_PluginBase):
         config_to_save = {
             "enabled": self._to_bool(payload.get("enabled", self._enabled)),
         }
+        logger.info(
+            "AgentTaskManager 保存插件配置：payload=%s -> %s",
+            payload,
+            config_to_save,
+        )
         self.init_plugin(config_to_save)
         self.update_config(config_to_save)
+        logger.info("AgentTaskManager 保存插件配置成功：enabled=%s", config_to_save["enabled"])
         return {
             "success": True,
             "message": "配置已保存",
@@ -266,10 +273,17 @@ class AgentTaskManager(_PluginBase):
         :param enabled: 启用状态筛选
         :param current_user: 当前登录用户
         """
+        owner = self._owner_filter(current_user)
+        logger.info(
+            "AgentTaskManager 查询任务列表：user_id=%s enabled=%s",
+            owner,
+            enabled,
+        )
         tasks = AgentTaskOper().list(
-            user_id=self._owner_filter(current_user),
+            user_id=owner,
             enabled=enabled,
         )
+        logger.info("AgentTaskManager 任务列表命中 %d 条", len(tasks))
         return {
             "success": True,
             "total": len(tasks),
@@ -288,6 +302,7 @@ class AgentTaskManager(_PluginBase):
         :param task_id: 任务主键
         :param current_user: 当前登录用户
         """
+        logger.info("AgentTaskManager 查询任务详情：task_id=%s", task_id)
         task = self._get_task_for(task_id, current_user)
         if task is None:
             self._raise_not_found(task_id)
@@ -317,6 +332,11 @@ class AgentTaskManager(_PluginBase):
         :param limit: 最多返回条数，默认 20，上限 100
         :param current_user: 当前登录用户
         """
+        logger.info(
+            "AgentTaskManager 查询运行历史：task_id=%s limit=%s",
+            task_id,
+            limit,
+        )
         task = self._get_task_for(task_id, current_user)
         if task is None:
             self._raise_not_found(task_id)
@@ -325,6 +345,7 @@ class AgentTaskManager(_PluginBase):
             user_id=self._owner_filter(current_user),
             limit=limit,
         )
+        logger.info("AgentTaskManager 运行历史命中 %d 条", len(runs))
         return {
             "success": True,
             "total": len(runs),
@@ -344,10 +365,16 @@ class AgentTaskManager(_PluginBase):
         :param payload: 仅允许 name/content/trigger_type/cron_expression/run_at
         :param current_user: 当前登录用户
         """
+        logger.info(
+            "AgentTaskManager 编辑任务：task_id=%s payload_keys=%s",
+            task_id,
+            list((payload or {}).keys()),
+        )
         task = self._get_task_for(task_id, current_user)
         if task is None:
             self._raise_not_found(task_id)
         if task.last_status == "running":
+            logger.warning("AgentTaskManager 编辑拒绝：任务 %s 正在执行", task_id)
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail=f"Agent 定时任务 {task_id} 正在执行，请稍后再修改",
@@ -368,6 +395,7 @@ class AgentTaskManager(_PluginBase):
             self._raise_not_found(task_id)
         self._sync_scheduler_job(task_id)
         fresh = self._get_task_for(task_id, current_user)
+        logger.info("AgentTaskManager 编辑任务成功：task_id=%s", task_id)
         return {
             "success": True,
             "message": "任务已更新",
@@ -394,10 +422,16 @@ class AgentTaskManager(_PluginBase):
                 detail="enabled 必须是布尔值",
             )
         value = payload["enabled"]
+        logger.info(
+            "AgentTaskManager 启停任务：task_id=%s enabled=%s",
+            task_id,
+            value,
+        )
         task = self._get_task_for(task_id, current_user)
         if task is None:
             self._raise_not_found(task_id)
         if task.last_status == "running":
+            logger.warning("AgentTaskManager 启停拒绝：任务 %s 正在执行", task_id)
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail=f"Agent 定时任务 {task_id} 正在执行，请稍后再修改",
@@ -418,6 +452,7 @@ class AgentTaskManager(_PluginBase):
         # 启停都必须同步内存调度：启用时注册/替换 job，停用时移除 job。
         self._sync_scheduler_job(task_id)
         fresh = self._get_task_for(task_id, current_user)
+        logger.info("AgentTaskManager 启停任务成功：task_id=%s enabled=%s", task_id, value)
         return {
             "success": True,
             "message": "任务已启用" if value else "任务已停用",
@@ -435,24 +470,29 @@ class AgentTaskManager(_PluginBase):
         :param task_id: 任务主键
         :param current_user: 当前登录用户
         """
+        logger.info("AgentTaskManager 立即执行任务：task_id=%s", task_id)
         task = self._get_task_for(task_id, current_user)
         if task is None:
             self._raise_not_found(task_id)
         if not task.enabled:
+            logger.warning("AgentTaskManager 立即执行拒绝：任务 %s 已暂停", task_id)
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail=f"Agent 定时任务 {task_id} 已暂停，请先恢复后再执行",
             )
         if task.last_status == "running":
+            logger.warning("AgentTaskManager 立即执行拒绝：任务 %s 正在执行", task_id)
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail=f"Agent 定时任务 {task_id} 正在执行，请勿重复触发",
             )
         if not self._start_task_now(task_id):
+            logger.warning("AgentTaskManager 立即执行拒绝：任务 %s 未注册到调度器", task_id)
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail=f"Agent 定时任务 {task_id} 尚未注册到运行时调度器，无法立即执行",
             )
+        logger.info("AgentTaskManager 立即执行提交成功：task_id=%s", task_id)
         return {
             "success": True,
             "message": f"Agent 定时任务 {task_id} 已提交立即执行：{task.name}",
@@ -469,10 +509,12 @@ class AgentTaskManager(_PluginBase):
         :param task_id: 任务主键
         :param current_user: 当前登录用户
         """
+        logger.info("AgentTaskManager 删除任务：task_id=%s", task_id)
         task = self._get_task_for(task_id, current_user)
         if task is None:
             self._raise_not_found(task_id)
         if task.last_status == "running":
+            logger.warning("AgentTaskManager 删除拒绝：任务 %s 正在执行", task_id)
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail=f"Agent 定时任务 {task_id} 正在执行，无法删除",
@@ -490,6 +532,7 @@ class AgentTaskManager(_PluginBase):
                 )
             self._raise_not_found(task_id)
         self._remove_scheduler_job(task_id)
+        logger.info("AgentTaskManager 删除任务成功：task_id=%s", task_id)
         return {
             "success": True,
             "message": f"Agent 定时任务 {task_id} 已删除",

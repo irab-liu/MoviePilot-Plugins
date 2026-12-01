@@ -1,7 +1,114 @@
 import { importShared } from './__federation_fn_import-JrT3xvdd.js';
-import { _ as _export_sfc, t as triggerTypeLabel, a as triggerText, s as statusMeta, p as pluginRequest, e as errorMessage } from './_plugin-vue_export-helper-ClNIXR6t.js';
 
-const {createTextVNode:_createTextVNode,resolveComponent:_resolveComponent,withCtx:_withCtx,createVNode:_createVNode,createElementVNode:_createElementVNode,toDisplayString:_toDisplayString,openBlock:_openBlock,createBlock:_createBlock,createCommentVNode:_createCommentVNode,createElementBlock:_createElementBlock,renderList:_renderList,Fragment:_Fragment,unref:_unref} = await importShared('vue');
+/**
+ * Agent 定时任务管理插件的前端请求工具。
+ *
+ * 联邦组件运行在宿主前端内，宿主通过 props.api 注入带鉴权的请求实例，
+ * 本模块统一拼接插件 API 路径，并提供 fetch 兜底。
+ */
+
+const FALLBACK_PLUGIN_ID = 'AgentTaskManager';
+
+/** 拼接宿主的完整 HTTP 路径（兜底 fetch 用）。 */
+function pluginPath(pluginId, path = '') {
+  const base = pluginId || FALLBACK_PLUGIN_ID;
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  return `/api/v1/plugin/${base}${normalized}`
+}
+
+/** 拼接相对宿主 API 基地址的插件路径（props.api 用）。 */
+function buildPluginUrl(pluginId, path = '') {
+  const base = pluginId || FALLBACK_PLUGIN_ID;
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  return `plugin/${base}${normalized}`
+}
+
+/** 把 axios 风格的错误对象规整为可展示文案。 */
+function errorMessage(error, fallback = '请求失败') {
+  return error?.response?.data?.detail || error?.message || fallback
+}
+
+/**
+ * 调用插件后端 API。
+ *
+ * @param api 宿主注入的请求实例（axios 风格）
+ * @param pluginId 当前插件实例 ID
+ * @param path 插件内路径，如 /tasks
+ * @param options { method, body, params }
+ */
+async function pluginRequest(api, pluginId, path = '', options = {}) {
+  const apiPath = buildPluginUrl(pluginId, path);
+  const method = (options.method || 'GET').toUpperCase();
+  const payload = options.body ?? options.payload ?? undefined;
+  const config = options.params ? { params: options.params } : undefined;
+
+  if (method === 'POST' && api?.post) {
+    return api.post(apiPath, payload || {}, config)
+  }
+  if (method === 'PUT' && api?.put) {
+    return api.put(apiPath, payload || {}, config)
+  }
+  if (method === 'DELETE' && api?.delete) {
+    return api.delete(apiPath, config)
+  }
+  if (method === 'GET' && api?.get) {
+    return api.get(apiPath, config)
+  }
+
+  const query = options.params
+    ? `?${new URLSearchParams(options.params).toString()}`
+    : '';
+  const response = await fetch(`${pluginPath(pluginId, path)}${query}`, {
+    method,
+    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+    body: method !== 'GET' && payload ? JSON.stringify(payload) : undefined,
+  });
+  if (!response.ok) {
+    let detail = `请求失败（HTTP ${response.status}）`;
+    try {
+      const data = await response.json();
+      if (data?.detail) detail = data.detail;
+    } catch {
+      // 忽略非 JSON 响应
+    }
+    throw new Error(detail)
+  }
+  return response.json()
+}
+
+/** 任务状态展示元信息。 */
+function statusMeta(status) {
+  const map = {
+    waiting: { label: '等待中', color: 'grey', chip: 'grey' },
+    running: { label: '执行中', color: 'blue', chip: 'info' },
+    success: { label: '成功', color: 'green', chip: 'success' },
+    failed: { label: '失败', color: 'red', chip: 'error' },
+    interrupted: { label: '已中断', color: 'orange', chip: 'warning' },
+  };
+  return map[status] || { label: status || '未知', color: 'grey', chip: 'grey' }
+}
+
+/** 触发类型展示文本。 */
+function triggerTypeLabel(type) {
+  return type === 'cron' ? '周期' : type === 'date' ? '单次' : type || '未知'
+}
+
+/** 触发配置展示文本。 */
+function triggerText(item) {
+  if (item?.trigger_type === 'cron') return item.cron_expression || '—'
+  if (item?.trigger_type === 'date') return item.run_at || '—'
+  return '—'
+}
+
+const _export_sfc = (sfc, props) => {
+  const target = sfc.__vccOpts || sfc;
+  for (const [key, val] of props) {
+    target[key] = val;
+  }
+  return target;
+};
+
+const {createTextVNode:_createTextVNode,resolveComponent:_resolveComponent,withCtx:_withCtx,createVNode:_createVNode,createElementVNode:_createElementVNode,toDisplayString:_toDisplayString,openBlock:_openBlock$1,createBlock:_createBlock$1,createCommentVNode:_createCommentVNode,createElementBlock:_createElementBlock,renderList:_renderList,Fragment:_Fragment,unref:_unref} = await importShared('vue');
 
 
 const _hoisted_1 = { class: "atm-page" };
@@ -28,7 +135,7 @@ const _hoisted_12 = { class: "text-caption" };
 const _hoisted_13 = { class: "text-caption atm-mono" };
 const _hoisted_14 = { class: "text-right" };
 const _hoisted_15 = { class: "d-inline-flex flex-wrap justify-end gap-1" };
-const _hoisted_16 = { class: "d-flex gap-2 mb-3" };
+const _hoisted_16 = { class: "d-flex gap-2 flex-wrap mb-3" };
 const _hoisted_17 = { class: "text-caption text-grey mb-3" };
 const _hoisted_18 = {
   key: 0,
@@ -49,9 +156,12 @@ const _hoisted_27 = { class: "atm-result" };
 
 const {computed,onMounted,reactive,ref} = await importShared('vue');
 
+const LOG_TAG = '[AgentTaskManager]';
 
-const _sfc_main = {
-  __name: 'Page',
+/** 记录前端调试日志。 */
+
+const _sfc_main$1 = {
+  __name: 'TaskManagerCore',
   props: {
   api: { type: Object, default: () => ({}) },
   pluginId: { type: String, default: '' },
@@ -60,12 +170,24 @@ const _sfc_main = {
   setup(__props) {
 
 /**
- * Agent 定时任务管理主页面。
+ * Agent 定时任务管理核心组件。
  *
- * 使用宿主全局注册的 Vuetify 组件渲染；按钮不因 running/停用状态被禁用，
- * 不可执行时由后端返回明确提示，避免出现按钮全灰无法点击的问题。
+ * 供 Page（web 数据页）与 AppPage（官方 App 全页）共同引用，避免入口之间互相
+ * 引用导致联邦加载失败。使用宿主全局注册的 Vuetify 组件渲染，按钮不因
+ * running/停用状态被禁用，不可执行时由后端返回明确提示。
  */
 const props = __props;
+
+function logInfo(...args) {
+  // eslint-disable-next-line no-console
+  console.info(LOG_TAG, ...args);
+}
+
+/** 记录前端错误日志。 */
+function logError(...args) {
+  // eslint-disable-next-line no-console
+  console.error(LOG_TAG, ...args);
+}
 
 const loading = ref(false);
 const tasks = ref([]);
@@ -120,6 +242,7 @@ function setBusy(id, busy) {
 
 /** 拉取任务列表。 */
 async function loadTasks() {
+  logInfo('加载任务列表：pluginId=', props.pluginId, 'enabled=', filterEnabled.value);
   loading.value = true;
   try {
     const params = {};
@@ -131,7 +254,9 @@ async function loadTasks() {
     tasks.value = result?.tasks || [];
     total.value = result?.total || 0;
     aiAgentEnable.value = result?.ai_agent_enable !== false;
+    logInfo('任务列表加载成功：total=', total.value, 'ai_agent_enable=', aiAgentEnable.value);
   } catch (error) {
+    logError('任务列表加载失败：', error);
     showSnackbar(errorMessage(error, '加载任务列表失败'), 'error');
   } finally {
     loading.value = false;
@@ -140,6 +265,7 @@ async function loadTasks() {
 
 /** 切换启停状态。 */
 async function onToggle(row, value) {
+  logInfo('切换任务启停：task_id=', row.id, 'enabled=', value);
   setBusy(row.id, true);
   try {
     const result = await pluginRequest(
@@ -148,6 +274,7 @@ async function onToggle(row, value) {
       `/tasks/${row.id}/toggle`,
       { method: 'POST', body: { enabled: value } },
     );
+    logInfo('切换启停成功：', result);
     if (result?.task) {
       const index = tasks.value.findIndex((item) => item.id === row.id);
       if (index >= 0) tasks.value[index] = result.task;
@@ -156,6 +283,7 @@ async function onToggle(row, value) {
     }
     showSnackbar(result?.message || (value ? '任务已启用' : '任务已停用'), 'success');
   } catch (error) {
+    logError('切换启停失败：', error);
     showSnackbar(errorMessage(error, '启停任务失败'), 'error');
     await loadTasks();
   } finally {
@@ -165,6 +293,7 @@ async function onToggle(row, value) {
 
 /** 立即执行任务。 */
 async function onRun(row) {
+  logInfo('立即执行任务：task_id=', row.id);
   setBusy(row.id, true);
   try {
     const result = await pluginRequest(
@@ -173,9 +302,11 @@ async function onRun(row) {
       `/tasks/${row.id}/run`,
       { method: 'POST' },
     );
+    logInfo('立即执行成功：', result);
     showSnackbar(result?.message || '已提交立即执行', 'success');
     await loadTasks();
   } catch (error) {
+    logError('立即执行失败：', error);
     showSnackbar(errorMessage(error, '立即执行失败'), 'error');
   } finally {
     setBusy(row.id, false);
@@ -184,6 +315,7 @@ async function onRun(row) {
 
 /** 打开编辑弹窗并填充表单。 */
 function openEdit(row) {
+  logInfo('打开编辑弹窗：task_id=', row.id);
   editForm.id = row.id;
   editForm.name = row.name || '';
   editForm.content = row.content || '';
@@ -222,6 +354,7 @@ async function saveEdit() {
     body.run_at = editForm.run_at.trim();
   }
 
+  logInfo('保存编辑：task_id=', editForm.id);
   editSaving.value = true;
   try {
     const result = await pluginRequest(
@@ -230,10 +363,12 @@ async function saveEdit() {
       `/tasks/${editForm.id}/update`,
       { method: 'POST', body },
     );
+    logInfo('保存编辑成功：', result);
     showSnackbar(result?.message || '任务已更新', 'success');
     editDialog.value = false;
     await loadTasks();
   } catch (error) {
+    logError('保存编辑失败：', error);
     showSnackbar(errorMessage(error, '保存任务失败'), 'error');
   } finally {
     editSaving.value = false;
@@ -242,6 +377,7 @@ async function saveEdit() {
 
 /** 打开运行历史弹窗。 */
 async function openHistory(row) {
+  logInfo('打开运行历史：task_id=', row.id);
   historyTask.value = row;
   historyDialog.value = true;
   historyLoading.value = true;
@@ -254,7 +390,9 @@ async function openHistory(row) {
       { method: 'GET', params: { limit: 50 } },
     );
     historyRuns.value = result?.runs || [];
+    logInfo('运行历史加载成功：total=', historyRuns.value.length);
   } catch (error) {
+    logError('运行历史加载失败：', error);
     showSnackbar(errorMessage(error, '加载运行历史失败'), 'error');
   } finally {
     historyLoading.value = false;
@@ -263,6 +401,7 @@ async function openHistory(row) {
 
 /** 打开删除确认弹窗。 */
 function openDelete(row) {
+  logInfo('打开删除确认：task_id=', row.id);
   deleteTarget.value = row;
   deleteDialog.value = true;
 }
@@ -270,6 +409,7 @@ function openDelete(row) {
 /** 确认删除。 */
 async function confirmDelete() {
   if (!deleteTarget.value) return
+  logInfo('确认删除：task_id=', deleteTarget.value.id);
   deleteLoading.value = true;
   try {
     const result = await pluginRequest(
@@ -278,11 +418,13 @@ async function confirmDelete() {
       `/tasks/${deleteTarget.value.id}/delete`,
       { method: 'POST' },
     );
+    logInfo('删除成功：', result);
     showSnackbar(result?.message || '任务已删除', 'success');
     deleteDialog.value = false;
     deleteTarget.value = null;
     await loadTasks();
   } catch (error) {
+    logError('删除失败：', error);
     showSnackbar(errorMessage(error, '删除任务失败'), 'error');
   } finally {
     deleteLoading.value = false;
@@ -301,7 +443,10 @@ const triggerHint = computed(() =>
     : '带时区 ISO 8601 时间，例如：2026-12-31 08:00:00',
 );
 
-onMounted(loadTasks);
+onMounted(() => {
+  logInfo('组件挂载：pluginId=', props.pluginId, 'navKey=', props.navKey, 'api=', typeof props.api);
+  loadTasks();
+});
 
 return (_ctx, _cache) => {
   const _component_v_icon = _resolveComponent("v-icon");
@@ -324,10 +469,10 @@ return (_ctx, _cache) => {
   const _component_v_dialog = _resolveComponent("v-dialog");
   const _component_v_snackbar = _resolveComponent("v-snackbar");
 
-  return (_openBlock(), _createElementBlock("div", _hoisted_1, [
+  return (_openBlock$1(), _createElementBlock("div", _hoisted_1, [
     _createVNode(_component_v_container, {
       fluid: "",
-      class: "pa-4"
+      class: "pa-4 pa-sm-2"
     }, {
       default: _withCtx(() => [
         _createVNode(_component_v_row, null, {
@@ -386,7 +531,7 @@ return (_ctx, _cache) => {
             _createVNode(_component_v_col, { cols: "12" }, {
               default: _withCtx(() => [
                 (!aiAgentEnable.value)
-                  ? (_openBlock(), _createBlock(_component_v_alert, {
+                  ? (_openBlock$1(), _createBlock$1(_component_v_alert, {
                       key: 0,
                       type: "warning",
                       variant: "tonal",
@@ -423,7 +568,7 @@ return (_ctx, _cache) => {
                           }, null, 8, ["modelValue"])
                         ]),
                         (loading.value && !hasTasks.value)
-                          ? (_openBlock(), _createElementBlock("div", _hoisted_4, [
+                          ? (_openBlock$1(), _createElementBlock("div", _hoisted_4, [
                               _createVNode(_component_v_progress_circular, {
                                 indeterminate: "",
                                 color: "primary"
@@ -431,7 +576,7 @@ return (_ctx, _cache) => {
                               _cache[20] || (_cache[20] = _createElementVNode("div", { class: "text-caption text-grey mt-2" }, "正在加载任务列表…", -1))
                             ]))
                           : (!hasTasks.value)
-                            ? (_openBlock(), _createBlock(_component_v_alert, {
+                            ? (_openBlock$1(), _createBlock$1(_component_v_alert, {
                                 key: 1,
                                 type: "info",
                                 variant: "tonal",
@@ -442,7 +587,7 @@ return (_ctx, _cache) => {
                                 ]))]),
                                 _: 1
                               }))
-                            : (_openBlock(), _createElementBlock("div", _hoisted_5, [
+                            : (_openBlock$1(), _createElementBlock("div", _hoisted_5, [
                                 _createElementVNode("table", _hoisted_6, [
                                   _cache[26] || (_cache[26] = _createElementVNode("thead", null, [
                                     _createElementVNode("tr", null, [
@@ -457,14 +602,14 @@ return (_ctx, _cache) => {
                                     ])
                                   ], -1)),
                                   _createElementVNode("tbody", null, [
-                                    (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(tasks.value, (row) => {
-                                      return (_openBlock(), _createElementBlock("tr", {
+                                    (_openBlock$1(true), _createElementBlock(_Fragment, null, _renderList(tasks.value, (row) => {
+                                      return (_openBlock$1(), _createElementBlock("tr", {
                                         key: row.id
                                       }, [
                                         _createElementVNode("td", null, [
                                           _createElementVNode("div", _hoisted_7, _toDisplayString(row.name), 1),
                                           (row.owner_username || row.owner_user_id)
-                                            ? (_openBlock(), _createElementBlock("div", _hoisted_8, " 归属：" + _toDisplayString(row.owner_username || row.owner_user_id), 1))
+                                            ? (_openBlock$1(), _createElementBlock("div", _hoisted_8, " 归属：" + _toDisplayString(row.owner_username || row.owner_user_id), 1))
                                             : _createCommentVNode("", true),
                                           _createElementVNode("div", _hoisted_9, [
                                             _createTextVNode(" ID " + _toDisplayString(row.id) + " ", 1),
@@ -622,23 +767,25 @@ return (_ctx, _cache) => {
                     class: "atm-trigger-select"
                   }, null, 8, ["modelValue"]),
                   (editForm.trigger_type === 'cron')
-                    ? (_openBlock(), _createBlock(_component_v_text_field, {
+                    ? (_openBlock$1(), _createBlock$1(_component_v_text_field, {
                         key: 0,
                         modelValue: editForm.cron_expression,
                         "onUpdate:modelValue": _cache[4] || (_cache[4] = $event => ((editForm.cron_expression) = $event)),
                         label: "cron 表达式",
                         variant: "outlined",
                         density: "compact",
-                        "hide-details": ""
+                        "hide-details": "",
+                        class: "atm-trigger-input"
                       }, null, 8, ["modelValue"]))
-                    : (_openBlock(), _createBlock(_component_v_text_field, {
+                    : (_openBlock$1(), _createBlock$1(_component_v_text_field, {
                         key: 1,
                         modelValue: editForm.run_at,
                         "onUpdate:modelValue": _cache[5] || (_cache[5] = $event => ((editForm.run_at) = $event)),
                         label: "单次触发时间",
                         variant: "outlined",
                         density: "compact",
-                        "hide-details": ""
+                        "hide-details": "",
+                        class: "atm-trigger-input"
                       }, null, 8, ["modelValue"]))
                 ]),
                 _createElementVNode("div", _hoisted_17, _toDisplayString(triggerHint.value), 1),
@@ -710,14 +857,14 @@ return (_ctx, _cache) => {
             _createVNode(_component_v_card_text, null, {
               default: _withCtx(() => [
                 (historyLoading.value)
-                  ? (_openBlock(), _createElementBlock("div", _hoisted_18, [
+                  ? (_openBlock$1(), _createElementBlock("div", _hoisted_18, [
                       _createVNode(_component_v_progress_circular, {
                         indeterminate: "",
                         color: "primary"
                       })
                     ]))
                   : (!historyRuns.value.length)
-                    ? (_openBlock(), _createBlock(_component_v_alert, {
+                    ? (_openBlock$1(), _createBlock$1(_component_v_alert, {
                         key: 1,
                         type: "info",
                         variant: "tonal"
@@ -727,7 +874,7 @@ return (_ctx, _cache) => {
                         ]))]),
                         _: 1
                       }))
-                    : (_openBlock(), _createElementBlock("div", _hoisted_19, [
+                    : (_openBlock$1(), _createElementBlock("div", _hoisted_19, [
                         _createElementVNode("table", _hoisted_20, [
                           _cache[31] || (_cache[31] = _createElementVNode("thead", null, [
                             _createElementVNode("tr", null, [
@@ -740,8 +887,8 @@ return (_ctx, _cache) => {
                             ])
                           ], -1)),
                           _createElementVNode("tbody", null, [
-                            (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(historyRuns.value, (run) => {
-                              return (_openBlock(), _createElementBlock("tr", {
+                            (_openBlock$1(true), _createElementBlock(_Fragment, null, _renderList(historyRuns.value, (run) => {
+                              return (_openBlock$1(), _createElementBlock("tr", {
                                 key: run.run_id
                               }, [
                                 _createElementVNode("td", _hoisted_21, _toDisplayString(run.run_id), 1),
@@ -761,11 +908,11 @@ return (_ctx, _cache) => {
                                 _createElementVNode("td", _hoisted_24, _toDisplayString(run.finished_at || '—'), 1),
                                 _createElementVNode("td", _hoisted_25, [
                                   (run.result)
-                                    ? (_openBlock(), _createElementBlock("details", _hoisted_26, [
+                                    ? (_openBlock$1(), _createElementBlock("details", _hoisted_26, [
                                         _cache[30] || (_cache[30] = _createElementVNode("summary", { class: "atm-result-toggle" }, "查看结果", -1)),
                                         _createElementVNode("pre", _hoisted_27, _toDisplayString(run.result), 1)
                                       ]))
-                                    : (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [
+                                    : (_openBlock$1(), _createElementBlock(_Fragment, { key: 1 }, [
                                         _createTextVNode("—")
                                       ], 64))
                                 ])
@@ -866,6 +1013,23 @@ return (_ctx, _cache) => {
 }
 
 };
-const Page = /*#__PURE__*/_export_sfc(_sfc_main, [['__scopeId',"data-v-e6b15382"]]);
+const TaskManagerCore = /*#__PURE__*/_export_sfc(_sfc_main$1, [['__scopeId',"data-v-febdcbc6"]]);
 
-export { Page as default };
+const {normalizeProps:_normalizeProps,guardReactiveProps:_guardReactiveProps,openBlock:_openBlock,createBlock:_createBlock} = await importShared('vue');
+
+const _sfc_main = {
+  __name: 'Page',
+  setup(__props) {
+
+/**
+ * web 数据页入口：转发到共享核心组件。
+ */
+
+return (_ctx, _cache) => {
+  return (_openBlock(), _createBlock(TaskManagerCore, _normalizeProps(_guardReactiveProps(_ctx.$attrs)), null, 16))
+}
+}
+
+};
+
+export { _sfc_main as default };
