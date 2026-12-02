@@ -1,5 +1,5 @@
 import { importShared } from './__federation_fn_import-JrT3xvdd.js';
-import HeatList from './__federation_expose_Page-gv3S9AM4.js';
+import HeatList from './__federation_expose_Page-BJABj4nG.js';
 
 true&&(function polyfill() {
   const relList = document.createElement("link").relList;

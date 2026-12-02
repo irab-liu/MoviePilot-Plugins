@@ -558,6 +558,7 @@ const _sfc_main = /* @__PURE__ */ _defineComponent({
     const detailOpenLocal = ref(false);
     const detailController = ref(null);
     const hostDialogAvailable = computed(() => Boolean(props.hostSdk?.ui?.dialog));
+    const nativeMediaDetailAvailable = computed(() => Boolean(props.hostSdk?.media?.detail));
     const detailLoading = ref(false);
     const detailError = ref("");
     const detail = ref(null);
@@ -701,6 +702,9 @@ const _sfc_main = /* @__PURE__ */ _defineComponent({
     }
     function detailSnapshot() {
       return {
+        // 宿主弹窗场景：App 本地壳外层已用 VDialog 包裹（model-value=true），
+        // 内部 MediaDetailDialog 的根 VDialog 必须显式打开，否则 2 级弹窗不显示。
+        modelValue: true,
         detail: detail.value,
         loading: detailLoading.value,
         error: detailError.value,
@@ -837,8 +841,21 @@ const _sfc_main = /* @__PURE__ */ _defineComponent({
       }
       emit("close");
     }
-    function openSystemMediaDetail() {
+    async function openSystemMediaDetail() {
       if (!selectedItem.value?.tmdbid) return;
+      if (nativeMediaDetailAvailable.value) {
+        try {
+          await props.hostSdk.media.detail({
+            media_source: "themoviedb",
+            media_id: String(selectedItem.value.tmdbid),
+            type: "电视剧",
+            title: selectedItem.value.name
+          });
+        } catch (e) {
+          console.warn(componentTag, "打开原生媒体详情失败", e);
+        }
+        return;
+      }
       const url = `${window.location.origin}${window.location.pathname}#/media?media_source=themoviedb&media_id=${selectedItem.value.tmdbid}&title=${encodeURIComponent(selectedItem.value.name)}&type=电视剧`;
       window.open(url, "_blank", "noopener,noreferrer");
     }
@@ -1147,6 +1164,6 @@ const _sfc_main = /* @__PURE__ */ _defineComponent({
   }
 });
 
-const HeatList = /* @__PURE__ */ _export_sfc(_sfc_main, [["__scopeId", "data-v-075e03fd"]]);
+const HeatList = /* @__PURE__ */ _export_sfc(_sfc_main, [["__scopeId", "data-v-cc7b57a6"]]);
 
 export { HeatList as default };

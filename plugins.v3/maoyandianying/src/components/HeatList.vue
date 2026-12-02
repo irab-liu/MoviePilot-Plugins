@@ -174,6 +174,15 @@ const props = defineProps<{
         options?: { closeOn?: string[] | false },
       ) => { close: () => void; updateProps: (props: Record<string, any>) => void }
     }
+    /** 官方 App 本地壳提供 media.detail：直接打开原生媒体详情页 */
+    media?: {
+      detail?: (params: {
+        media_source: string
+        media_id: string
+        type?: string
+        title?: string
+      }) => Promise<any>
+    }
   }
 }>()
 const emit = defineEmits<{ close: [] }>()
@@ -192,6 +201,8 @@ const detailOpenLocal = ref(false)
 const detailController = ref<{ close: () => void; updateProps: (props: Record<string, any>) => void } | null>(null)
 /** 新版前端提供 ui.dialog 时使用宿主弹窗，否则内联渲染详情弹窗 */
 const hostDialogAvailable = computed(() => Boolean(props.hostSdk?.ui?.dialog))
+/** 官方 App 本地壳提供 media.detail 时，弹窗内「系统详情」按钮跳原生详情页；仅用于该按钮，海报点击始终弹 2 级详情弹窗 */
+const nativeMediaDetailAvailable = computed(() => Boolean(props.hostSdk?.media?.detail))
 const detailLoading = ref(false)
 const detailError = ref('')
 const detail = ref<MediaDetail | null>(null)
@@ -397,6 +408,9 @@ async function subscribe(item: HeatItem) {
 /** 汇总详情弹窗展示所需的一帧快照，宿主弹窗通过 updateProps 同步 */
 function detailSnapshot() {
   return {
+    // 宿主弹窗场景：App 本地壳外层已用 VDialog 包裹（model-value=true），
+    // 内部 MediaDetailDialog 的根 VDialog 必须显式打开，否则 2 级弹窗不显示。
+    modelValue: true,
     detail: detail.value,
     loading: detailLoading.value,
     error: detailError.value,
@@ -466,7 +480,7 @@ function handleDetailSubscribe() {
   if (selectedItem.value) void subscribe(selectedItem.value)
 }
 
-/** 打开插件内媒体详情弹窗 */
+/** 打开插件内媒体详情弹窗：始终弹 2 级详情弹窗，不跳原生详情页 */
 async function openMediaDetail(item: HeatItem) {
   if (!item.tmdbid) return
   selectedItem.value = item
@@ -562,9 +576,22 @@ function closePage() {
   emit('close')
 }
 
-/** 跳转到系统原生媒体详情页 */
-function openSystemMediaDetail() {
+/** 跳转到系统原生媒体详情页：App 走宿主 media.detail，Web 回退 hash 跳转 */
+async function openSystemMediaDetail() {
   if (!selectedItem.value?.tmdbid) return
+  if (nativeMediaDetailAvailable.value) {
+    try {
+      await props.hostSdk!.media!.detail!({
+        media_source: 'themoviedb',
+        media_id: String(selectedItem.value.tmdbid),
+        type: '电视剧',
+        title: selectedItem.value.name,
+      })
+    } catch (e) {
+      console.warn(componentTag, '打开原生媒体详情失败', e)
+    }
+    return
+  }
   const url = `${window.location.origin}${window.location.pathname}#/media?media_source=themoviedb&media_id=${selectedItem.value.tmdbid}&title=${encodeURIComponent(selectedItem.value.name)}&type=电视剧`
   window.open(url, '_blank', 'noopener,noreferrer')
 }
