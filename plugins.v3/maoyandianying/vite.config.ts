@@ -10,6 +10,7 @@ export default defineConfig({
       filename: 'remoteEntry.js',
       exposes: {
         './Page': './src/components/HeatList.vue',
+        './AppPage': './src/AppPage.vue',
         './Config': './src/components/Config.vue',
       },
       shared: {

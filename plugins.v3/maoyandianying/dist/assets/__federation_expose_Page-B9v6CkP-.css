@@ -177,31 +177,31 @@
   text-overflow: ellipsis;
 }
 
-.maoyan-heat-list[data-v-075e03fd] {
+.maoyan-heat-list[data-v-cc7b57a6] {
   padding: 16px;
 }
-.cursor-pointer[data-v-075e03fd] {
+.cursor-pointer[data-v-cc7b57a6] {
   cursor: pointer;
   transition: transform 0.2s ease;
 }
-.cursor-pointer[data-v-075e03fd]:hover {
+.cursor-pointer[data-v-cc7b57a6]:hover {
   transform: scale(1.05);
 }
-.gap-2[data-v-075e03fd] {
+.gap-2[data-v-cc7b57a6] {
   gap: 8px;
 }
 
 /* 响应式自适应网格：保证每张卡片至少 390px，放得下 4 张就排 4 列，空间小自动退到 3 列甚至 2 列，卡片永不被挤压变形 */
-.maoyan-cards-grid[data-v-075e03fd] {
+.maoyan-cards-grid[data-v-cc7b57a6] {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(390px, 1fr));
   gap: 12px;
   width: 100%;
 }
-.maoyan-card-wrapper[data-v-075e03fd] {
+.maoyan-card-wrapper[data-v-cc7b57a6] {
   display: flex;
   min-width: 0;
 }
-.maoyan-card-wrapper .v-card[data-v-075e03fd] {
+.maoyan-card-wrapper .v-card[data-v-cc7b57a6] {
   width: 100%;
 }
