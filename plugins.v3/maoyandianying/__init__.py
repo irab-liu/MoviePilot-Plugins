@@ -978,7 +978,7 @@ class MaoyanDianYing(_PluginBase):
     plugin_name = "猫眼发现"
     plugin_desc = "猫眼网播【电视剧+网剧】热度 TOP30 剧集订阅情况，一键订阅。"
     plugin_icon = "Moviepilot_A.png"
-    plugin_version = "3.0.10"
+    plugin_version = "3.0.11"
     plugin_author = "irab"
     author_url = "https://github.com/irab-liu"
     plugin_config_prefix = "maoyandingyue_"
@@ -2427,19 +2427,13 @@ class MaoyanDianYing(_PluginBase):
                     hit["status_tag"] = status_tag
                     if self._mpnews_enabled:
                         batch.append(self.__build_notify_item(hit))
-                    # 从 TMDB 缓存拿海报（__is_today_new 已经搜过，命中缓存）
-                    poster_path = ""
+                    # 从 TMDB 缓存取通知图（backdrop 优先、poster 兜底，__is_today_new 已搜过命中缓存）
                     try:
-                        tmdb_info = self.__search_tmdb_with_cache(name)
-                        if tmdb_info:
-                            poster_path = tmdb_info.get("poster_path") or ""
+                        image_url = self.__notify_image(self.__search_tmdb_with_cache(name))
                     except Exception:
-                        pass
-                    if poster_path:
-                        if poster_path.startswith("http"):
-                            images.append(poster_path)
-                        else:
-                            images.append(TmdbHelper.image_url(poster_path))
+                        image_url = ""
+                    if image_url:
+                        images.append(image_url)
                     if len(lines) >= 8:
                         sent_ok = self.__notify(
                             mtype=mtype,
@@ -2486,17 +2480,10 @@ class MaoyanDianYing(_PluginBase):
                     item["status_tag"] = status_tag
                     if self._mpnews_enabled:
                         batch.append(self.__build_notify_item(item))
-                    # 取 TOP1 封面
+                    # 取 TOP1 封面（backdrop 优先、poster 兜底）
                     if rank == 1 and not top1_image:
                         try:
-                            tmdb_info = self.__search_tmdb_with_cache(name)
-                            if tmdb_info:
-                                poster_path = tmdb_info.get("poster_path") or ""
-                                if poster_path:
-                                    if poster_path.startswith("http"):
-                                        top1_image = poster_path
-                                    else:
-                                        top1_image = TmdbHelper.image_url(poster_path)
+                            top1_image = self.__notify_image(self.__search_tmdb_with_cache(name))
                         except Exception:
                             pass
                 self.__notify(
@@ -2526,6 +2513,24 @@ class MaoyanDianYing(_PluginBase):
             })
         except Exception as e:
             logger.error("【今日上新提醒】执行失败: %s", e)
+
+    @staticmethod
+    def __notify_image(tmdb_info: Optional[dict]) -> str:
+        """通知取图：backdrop 优先、poster 兜底，与官方 get_message_image 规则一致。
+
+        TMDB 缓存里两个字段都是相对路径（如 ``/abc.jpg``），此处统一：
+        - 完整 URL：``original`` 尺寸换成 ``w500``（与官方通知缩略规则一致）；
+        - 相对路径：用宿主图片域名拼成 ``w500`` 完整 URL；
+        - 两个字段都缺失：返回空字符串，由调用方决定是否放弃配图。
+        """
+        if not tmdb_info:
+            return ""
+        path = tmdb_info.get("backdrop_path") or tmdb_info.get("poster_path") or ""
+        if not path:
+            return ""
+        if path.startswith("http"):
+            return path.replace("original", "w500")
+        return TmdbHelper.image_url(path)
 
     def __notify(self, mtype, title: str, text: str, image: Optional[str] = None,
                  items: Optional[List[dict]] = None) -> bool:

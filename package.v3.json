@@ -17,14 +17,14 @@
     "name": "猫眼发现",
     "description": "猫眼网播【电视剧+网剧】热度 TOP30 剧集订阅情况，一键订阅。",
     "labels": "榜单,剧集,猫眼",
-    "version": "3.0.10",
+    "version": "3.0.11",
     "icon": "Moviepilot_A.png",
     "author": "irab",
     "level": 1,
     "release": true,
     "system_version": ">=3.0.0",
     "history": {
-      "v3.0.10": "新增 AppPage 全页暴露，修复插件全页组件加载失败与详情弹窗层级"
+      "v3.0.11": "通知图改为背景图优先、海报兜底，与官方通知取图规则一致"
     }
   },
   "MaoyanTop30": {
