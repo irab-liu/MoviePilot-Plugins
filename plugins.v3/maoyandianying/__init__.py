@@ -978,7 +978,7 @@ class MaoyanDianYing(_PluginBase):
     plugin_name = "猫眼发现"
     plugin_desc = "猫眼网播【电视剧+网剧】热度 TOP30 剧集订阅情况，一键订阅。"
     plugin_icon = "Moviepilot_A.png"
-    plugin_version = "3.0.11"
+    plugin_version = "3.0.12"
     plugin_author = "irab"
     author_url = "https://github.com/irab-liu"
     plugin_config_prefix = "maoyandingyue_"
@@ -1189,7 +1189,11 @@ class MaoyanDianYing(_PluginBase):
                     self.__save_cached_tmdb(title, cached)
                     logger.info("【TMDB缓存】'%s' 补算季号=%s（主标题 '%s'）",
                                 title, season, base)
-            if cached.get("id") and (not cached.get("poster_path") or not cached.get("first_air_date")):
+            if cached.get("id") and (
+                not cached.get("poster_path")
+                or not cached.get("backdrop_path")
+                or not cached.get("first_air_date")
+            ):
                 detail = self.__get_detail_with_cache(cached.get("id"))
                 if detail:
                     cached["poster_path"] = cached.get("poster_path") or detail.get("poster_path")
