@@ -8,7 +8,7 @@
 
 ### 1. 猫眼发现 (MaoyanDianYing)
 
-**版本**：v3.0.11
+**版本**：v3.0.12
 
 **描述**：猫眼网播【电视剧+网剧】热度 TOP30 剧集订阅情况，一键订阅。
 
@@ -106,6 +106,7 @@
 ## 📋 版本历史
 
 ### MaoyanDianYing
+- v3.0.12：修复旧缓存缺背景图导致通知图仍为竖版
 - v3.0.11：通知图改为背景图优先、海报兜底，与官方通知取图规则一致
 - v3.0.10：新增 AppPage 全页暴露，修复插件全页组件加载失败与详情弹窗层级
 - v3.0.9：修复官方 App 原生端海报空白：get-cache 返回完整 http(s) 海报地址
@@ -154,6 +155,7 @@
 
 ## 🔗 下载链接
 
+- [MaoyanDianYing v3.0.12](https://github.com/irab-liu/MoviePilot-Plugins/releases/tag/MaoyanDianYing_v3.0.12)
 - [MaoyanDianYing v3.0.11](https://github.com/irab-liu/MoviePilot-Plugins/releases/tag/MaoyanDianYing_v3.0.11)
 - [MaoyanDianYing v3.0.10](https://github.com/irab-liu/MoviePilot-Plugins/releases/tag/MaoyanDianYing_v3.0.10)
 - [MaoyanDianYing v3.0.9](https://github.com/irab-liu/MoviePilot-Plugins/releases/tag/MaoyanDianYing_v3.0.9)
