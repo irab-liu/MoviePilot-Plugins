@@ -8,7 +8,7 @@
 
 ### 1. 猫眼发现 (MaoyanDianYing)
 
-**版本**：v3.0.12
+**版本**：v3.0.13
 
 **描述**：猫眼网播【电视剧+网剧】热度 TOP30 剧集订阅情况，一键订阅。
 
@@ -32,7 +32,7 @@
 
 ### 2. 猫眼TOP30探索 (MaoyanTop30)
 
-**版本**：v2.1.3
+**版本**：v2.1.4
 
 **描述**：猫眼TOP30探索：猫眼综艺接口异常暂无法获取数据，电视剧电影不受影响，综艺恢复要等猫眼接口修复。
 
@@ -106,6 +106,7 @@
 ## 📋 版本历史
 
 ### MaoyanDianYing
+- v3.0.13：更新插件图标
 - v3.0.12：修复旧缓存缺背景图导致通知图仍为竖版
 - v3.0.11：通知图改为背景图优先、海报兜底，与官方通知取图规则一致
 - v3.0.10：新增 AppPage 全页暴露，修复插件全页组件加载失败与详情弹窗层级
@@ -134,6 +135,7 @@
 - v1.0.0：首次发布
 
 ### MaoyanTop30
+- v2.1.4：更新插件图标
 - v2.1.3：猫眼综艺接口异常暂无法获取数据，电视剧电影不受影响，综艺恢复要等猫眼接口修复。
 - v2.1.2：猫眼电影、综艺接口异常暂无法获取数据
 - v1.1.1：增加定时自动刷新功能，可配置刷新间隔
@@ -155,6 +157,7 @@
 
 ## 🔗 下载链接
 
+- [MaoyanDianYing v3.0.13](https://github.com/irab-liu/MoviePilot-Plugins/releases/tag/MaoyanDianYing_v3.0.13)
 - [MaoyanDianYing v3.0.12](https://github.com/irab-liu/MoviePilot-Plugins/releases/tag/MaoyanDianYing_v3.0.12)
 - [MaoyanDianYing v3.0.11](https://github.com/irab-liu/MoviePilot-Plugins/releases/tag/MaoyanDianYing_v3.0.11)
 - [MaoyanDianYing v3.0.10](https://github.com/irab-liu/MoviePilot-Plugins/releases/tag/MaoyanDianYing_v3.0.10)
@@ -174,6 +177,7 @@
 - [MaoyanDianYing v2.0.1](https://github.com/irab-liu/MoviePilot-Plugins/releases/tag/MaoyanDianYing_v2.0.1)
 - [MaoyanDianYing v2.0.0](https://github.com/irab-liu/MoviePilot-Plugins/releases/tag/MaoyanDianYing_v2.0.0)
 - [MaoyanDianYing v1.2.2](https://github.com/irab-liu/MoviePilot-Plugins/releases/tag/MaoyanDianYing_v1.2.2)
+- [MaoyanTop30 v2.1.4](https://github.com/irab-liu/MoviePilot-Plugins/releases/tag/MaoyanTop30_v2.1.4)
 - [MaoyanTop30 v2.1.3](https://github.com/irab-liu/MoviePilot-Plugins/releases/tag/MaoyanTop30_v2.1.3)
 - [MaoyanTop30 v2.1.2](https://github.com/irab-liu/MoviePilot-Plugins/releases/tag/MaoyanTop30_v2.1.2)
 - [MaoyanTop30 v2.1.1](https://github.com/irab-liu/MoviePilot-Plugins/releases/tag/MaoyanTop30_v2.1.1)

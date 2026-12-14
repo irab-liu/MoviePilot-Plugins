@@ -977,8 +977,8 @@ class MaoyanDianYing(_PluginBase):
 
     plugin_name = "猫眼发现"
     plugin_desc = "猫眼网播【电视剧+网剧】热度 TOP30 剧集订阅情况，一键订阅。"
-    plugin_icon = "Moviepilot_A.png"
-    plugin_version = "3.0.12"
+    plugin_icon = "https://raw.githubusercontent.com/irab-liu/MoviePilot-Plugins/main/icons/Moviepilot_A.png"
+    plugin_version = "3.0.13"
     plugin_author = "irab"
     author_url = "https://github.com/irab-liu"
     plugin_config_prefix = "maoyandingyue_"
